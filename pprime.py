@@ -148,8 +148,7 @@ def run(a):
         for x, y in allow:
             c = "xyz"[x] + "xyz"[y]
             print(f"  {'T':>5} {'P_' + c:>9} {'P′_' + c:>10} {'P′bin_' + c:>10} {'τ_eff':>7} {'τbin_eff':>8}")
-            for T in (30, 80, 150, 300):
-                it = int(np.argmin(np.abs(TS - T)))
+            for it in sorted({int(np.argmin(np.abs(TS - T))) for T in (30, 80, 150, 300)}):  # 없는 T 는 가까운 것 — 중복 줄 안 찍게
                 p0, pm, pb = (1e3 * X[0, ie, it, x, y] for X in (P0, Pm, Pb))
                 print(f"  {TS[it]:>5.0f} {p0:>+9.4f} {pm:>+10.4f} {pb:>+10.4f} {pm / p0:>7.2f} {pb / p0:>8.2f}")
     print("->", a.out, "  (κ_H: pt kappa --P", a.out, "--tau 1 --tau-file", a.tau_file, ")")
