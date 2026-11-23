@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "PhoTopo"
+version = "0.1.0"
+description = "Phonon topology and phonon Hall from phonopy: SR TB Hamiltonian, Weyl nodes, chirality, NPHE P and P'"
+requires-python = ">=3.9"
+dependencies = ["phonopy>=2.20", "numpy", "scipy", "matplotlib", "spglib", "seekpath"]
+
+[project.optional-dependencies]
+tau = ["phono3py"]  # pt tau, pt kl, pt pprime, pt 3rd
+
+[project.scripts]
+pt = "phtopo.cli:main"
+
+[tool.setuptools]
+packages = ["phtopo"]
+
+[tool.setuptools.package-data]
+phtopo = ["run_pn.sh"]

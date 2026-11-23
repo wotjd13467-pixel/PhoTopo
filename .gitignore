@@ -8,3 +8,15 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+# packaging
+*.egg-info/
+build/
+dist/
+# 개인 계산·예제 데이터·옛 사본 (저장소에 안 올림)
+example/
+runs/
+simphony/
+phtopo_1114/
+argon_analysis.md
+WHY.txt
+MOVE_LOG.txt

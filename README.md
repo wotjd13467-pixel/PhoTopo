@@ -225,4 +225,4 @@ The physical answer is the η → 0 limit, obtained by **extrapolation**: run `p
 Do NOT quote the directly computed η = 0 value as the result: with NAC (BORN) it blows up near Γ; use it only as a cross-check.
 If 0.02 deviates strongly from the 0.08 → 0.04 trend, the k-mesh is too coarse for that η: increase `--nq` and rerun.
 Common options for all: `--dir`, `--d`, `-c`, `--fs`, `--fc`, `--born`, `--loto T|F`, `--band`.
-Full Korean manual and verification log: `../PHTOPO.md`.
+Full Korean manual and verification log: `PHTOPO.md` (Korean); topology background: `topology_설명.md`, `1_SR_해밀토니안.md` … `4_천넘버.md`.
