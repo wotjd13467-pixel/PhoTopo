@@ -13,8 +13,8 @@ POSCAR, FORCE_SETS, BORN 이 있는 폴더에서:
   pt simphony --band 17                  Simphony pn.in + hr
   pt nlhall   --nq 100 --ibz             비선형 포논 홀 P_ab(T) (NPHE)
   pt spectral --nq 60 --ibz              NPHE P(ν) 주파수 분해 (kappa --tau omega 입력)
-  pt tau      --fc3 fc3.hdf5             phono3py τ(ω,T) (kappa --tau omega, pprime 입력)
-  pt pprime   --tau-file tau_parent.npz  P′ = Σ τ_nk P_nk (모드별 수명을 응답 안에)
+  pt tau      --fc3 fc3.hdf5             phono3py τ(ω,T) (kappa --tau omega 입력; pprime 은 --fc3 로 직접도 됨)
+  pt pprime   --fc3 fc3.hdf5 --nq 100    P′ = Σ τ_nk P_nk (fc3 → τ 까지 한 번에. 또는 --tau-file)
   pt kappa    --P nphe_*.npz --tau 5     열홀 κ_H (NPHE). --linear 면 자기장 선형 κ_xy(B)
 각 명령 -h 로 자세한 설명.
 """
@@ -66,7 +66,7 @@ MENU = [
         (fc2, "pt 2nd --model mace", "2차 힘상수 (FC2) — phonopy + MLIP (조화 포논 분산 입력)"),
         (tau, "pt tau --fc3 fc3.hdf5 --isotope", "phono3py 포논 수명 τ(ω,T)"),
         (kl, "pt kl  (폴더에 fc2.hdf5·fc3.hdf5 또는 FORCE_SETS·fc3.hdf5)", "격자 열전도도 κ_L(T) — phono3py RTA (동위원소 기본, 끄기 --isotope F)"),
-        (pprime, "pt pprime --tau-file tau_parent.npz", "모드별 수명을 넣은 P′ = Σ τ_nk P_nk"),
+        (pprime, "pt pprime --fc3 fc3.hdf5 --nq 100 --ibz", "모드별 수명을 넣은 P′ = Σ τ_nk P_nk (fc3 → τ 포함)"),
         (kappa, "pt kappa --P nphe.npz --tau 5", "열홀 κ_H·ΔT⊥ (기본 NPHE, --linear 면 자기장 κ_xy)"),
         (plot, "pt plot --nlhall  /  pt plot --pprime --temp 300", "nlhall·pprime 결과 npz → png (파일 이름 없으면 최근 것)"),
     ]),

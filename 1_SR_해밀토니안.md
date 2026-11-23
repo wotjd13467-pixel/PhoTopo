@@ -1,6 +1,6 @@
 # ① 장거리 쌍극자 항 빼고 SR TB 해밀토니안 만들기
 
-코드: `C:\Users\techw\Desktop\cjs\2_Areas\code\phonon_topology\1_hamiltonian\sr_phonon_hr.py` (POSCAR, FORCE_SETS, BORN 있는 폴더에서 실행)
+코드: `C:\Users\techw\Desktop\cjs\2_Areas\01_code\phonon_topology\1_hamiltonian\sr_phonon_hr.py` (POSCAR, FORCE_SETS, BORN 있는 폴더에서 실행)
 
 ## 왜
 극성 결정은 Born 전하 Z* 때문에 원자 사이에 쌍극자–쌍극자 힘이 ~1/r³로 길게 남는다.

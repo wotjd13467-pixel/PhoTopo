@@ -1,6 +1,8 @@
 """P′ — 수명을 응답 안에 넣은 NPHE 텐서.   P′_ab(T) = 1/(V T²) Σ_{n,k} τ_nk(T) E³ (∂ρ₀/∂k_a) Ω_{n,b}   [meV·kB²·ps]
 
 상수 τ 이면 P′ = τ P. 모드마다 τ 가 다르면 j = (1/(Vħ²)) ∇T × (P′ᵀ ∇T) 가 맞는 식 (τ 를 밖으로 못 뺌).
+τ 입력은 두 길: `--fc3 fc3.hdf5` (여기서 phono3py RTA 를 돌리고 --tau-file 에 저장) 또는 `--tau-file` (pt tau 가 만든 것).
+τ 없는 P 만 필요하면 이 명령이 아니라 `pt nlhall` 을 쓴다 (shift 평균·SE·nq 수렴표가 거기 있다).
 τ_nk: pt tau (phono3py RTA) 의 Γ_n(q) — 기약점 → 대칭 궤도로 거친 격자 전체 → 밀집 격자 k 로 주기 삼선형 보간 (정렬 밴드 번호).
   Γ 점에 닿는 칸 (|q_i| < 1/m) 의 음향 3개만 Γ/ω² 를 보간해 ω² 를 곱함 (Γ 에서 Γ_ac = 0, Γ ∝ ω²; Γ 점 값은 이웃 평균).
   나머지는 Γ 그대로 — 상수 Γ 를 그대로 보존 (tests: τ 고정이면 P′ = τP). 밴드 교차에서 정렬 번호가 바뀌는 곳은 보간이 섞임.
@@ -8,6 +10,7 @@
 출력 npz: P = P′ (모드 τ, eV·kB²·ps — pt kappa --P <npz> --tau 1 이 그대로 κ_H), P_notau, P_bin, TS, etas,
   spec [P/P′/P′bin, η, T, bin, 3, 3] (0.25 THz bin, EDGES) — bin 합 = 위 셋.
 """
+import os
 import time
 
 import numpy as np
@@ -15,13 +18,44 @@ import spglib
 
 from . import nphe_vec as V
 from .core import load
+from .nlhall import t_arg
 from .scan import Model, fold
 
 NAME, HELP = "pprime", "P′ = Σ τ_nk P_nk (모드별 수명을 응답 안에) → pprime.npz (kappa --P 로 κ_H)"
 
 
+def tau_from_fc3(a, ph):
+    """--fc3 를 주면 pt tau 를 따로 돌리지 않고 여기서 RTA 를 돌려 tau 파일과 같은 dict 를 만든다.
+
+    경계산란은 RTA 에 넘기지 않는다 — 아래 run() 이 밀집격자 v 로 모드마다 1/τ += |v|/(4πL) 을 넣으므로
+    여기서 또 넣으면 이중계산이다 (pt tau 의 --boundary 는 κ 전용인 것과 같은 이유).
+    계산한 τ 는 --tau-file 에 저장한다 — mesh 11³ 이 수십 분이라 재실행 때 그걸 쓰면 된다.
+    """
+    from . import tau as T
+    from . import tau_omega as to
+
+    TS = np.asarray(a.T, float)
+    t0 = time.time()
+    freq, gamma, weights, kappa, qpts, giso = T.rta(a, a.mesh, TS, None)
+    ctr, tb, nmode = to.bin_tau(freq, gamma, weights)
+    tp = dict(freq=freq, gamma=gamma, weights=weights, TS=TS, kappa=kappa, qpoints=qpts, gamma_iso=giso,
+              boundary=0.0, ctr=ctr, tau_bin=tb, nmode_bin=nmode, mesh=a.mesh)
+    np.savez(a.tau_file, **tp)
+    sel = (ctr > 4) & (ctr < 6)
+    it = int(np.argmin(np.abs(TS - 300)))
+    print(f"[τ: fc3 {a.fc3}, mesh {a.mesh}³{', 동위원소' if a.isotope else ''} — "
+          f"{TS[it]:.0f}K κ_xx={kappa[it, 0]:.1f} W/mK, τ(4-6THz)={np.nanmedian(tb[it, sel]):.2f} ps, "
+          f"{time.time() - t0:.0f}s] -> {a.tau_file}", flush=True)
+    return tp
+
+
 def add_args(p):
-    p.add_argument("--tau-file", default="tau_parent.npz", help="pt tau (또는 39) 의 npz — freq, gamma, mesh. 기본 tau_parent.npz")
+    p.add_argument("--fc3", help="fc3 hdf5 (phono3py) — 주면 τ 를 여기서 바로 구한다 (pt tau 를 따로 돌리지 않음). 결과 τ 는 --tau-file 로 저장돼 재실행 때 재사용")
+    p.add_argument("--fc3-dim", nargs="+", default=None, help="--fc3 를 만든 슈퍼셀 (예 2 2 2). 기본 = --d")
+    p.add_argument("--mesh", type=int, default=11, help="--fc3 일 때 phono3py mesh n³ (11³ 에 수십 분). 기본 11")
+    p.add_argument("--isotope", action="store_true", help="--fc3 일 때 동위원소 산란 추가")
+    p.add_argument("-T", dest="T", type=t_arg, default=t_arg("10:300:10"), help="--fc3 일 때 온도 시작:끝:간격 (K). 기본 10:300:10. --tau-file 이면 그 파일의 T 를 씀")
+    p.add_argument("--tau-file", default="tau_parent.npz", help="pt tau (또는 39) 의 npz — freq, gamma, mesh. 기본 tau_parent.npz. --fc3 와 같이 주면 계산한 τ 를 여기에 저장")
     p.add_argument("--nq", type=int, default=60, help="밀집 격자 nq³ (짝수, IBZ). 기본 60")
     p.add_argument("--eta", type=float, nargs="+", default=[0.08], help="Kubo η (THz). 기본 0.08")
     p.add_argument("--boundary", type=float, default=None, help="경계 산란 L [μm]: 1/τ += |v_nk|/L (모드마다, 밀집 격자 v). 기본 없음")
@@ -82,7 +116,14 @@ def interp(G, K):
 def run(a):
     ph = load(a)
     L = V.Lattice(ph)
-    tp = np.load(a.tau_file)
+    if a.fc3:
+        tp = tau_from_fc3(a, ph)
+    elif os.path.exists(a.tau_file):
+        tp = np.load(a.tau_file)
+    else:
+        raise SystemExit(f"τ 가 없다: {a.tau_file} 도 없고 --fc3 도 안 줬다.\n"
+                         f"  fc3 로 바로:  pt pprime --fc3 fc3.hdf5 --nq {a.nq}\n"
+                         f"  미리 만든 τ:  pt tau --fc3 fc3.hdf5  →  pt pprime --tau-file tau_parent.npz")
     TS = np.asarray(tp["TS"], float)
     G, Gac, df = gamma_grid(ph, tp)
     m = G.shape[0]

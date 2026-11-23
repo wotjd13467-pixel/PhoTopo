@@ -1,6 +1,6 @@
 # ② LO–TO 보정 (Simphony)
 
-코드: `C:\Users\techw\Desktop\cjs\2_Areas\code\phonon_topology\2_simphony\build_inputs.py` → `run_pn.sh` (WSL, `~/simphony/bin/pn.x`)
+코드: `C:\Users\techw\Desktop\cjs\2_Areas\01_code\phonon_topology\2_simphony\build_inputs.py` → `run_pn.sh` (WSL, `~/simphony/bin/pn.x`)
 
 ## 왜
 ①에서 뺀 쌍극자 항을 대각화 때 **q마다 해석적으로 다시 더해야** LO–TO 분리가 맞다.

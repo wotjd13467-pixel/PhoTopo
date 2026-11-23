@@ -58,7 +58,7 @@ pt kappa    --P pprime.npz --tau 1 --tau-file tau_parent.npz   # P′ 로 κ_H
   거울면이 축에 비스듬하면 (육방 등, 또는 비직교로 잡은 셀) 상자 면이 nodal line 을 밟아 '검사 불가' 로 나옴.
   슬라이스 Chern 은 안 씀 — 거울/글라이드가 있으면 C(k_a) ≡ 0 이라 정보가 없음 (KPS 는 P2₁ 이라 썼음).
 - `line`: 고대칭선 위 교차. Pca2₁ 에서는 전부 nodal line 이 지나가는 점 또는 강제 축퇴 —
-  선 위 Weyl 금지 논증 (`C:\Users\techw\Desktop\cjs\4_Archives\HfO2_highsym_Weyl_phonon\process\`) 과 일치. 다른 공간군 확인용.
+  선 위 Weyl 금지 논증 (`C:\Users\techw\Desktop\cjs\4_Archives\06_HfO2\_studies\HfO2_highsym_Weyl_phonon\process\`) 과 일치. 다른 공간군 확인용.
 - 원본 생각: `C:\Users\techw\Desktop\cjs\4_Archives\KPS\scripts\core\full_node_census.py`, `slice_chern_count.py`, `targeted_search.py`
 
 ## nlhall / kappa (포논 홀)
@@ -71,7 +71,7 @@ pt kappa    --P pprime.npz --tau 1 --tau-file tau_parent.npz   # P′ 로 κ_H
   `--tau omega` 는 `--spec` (기본 `<data>\spectral_P_nq60.npz`), `--tau-file` (기본 `<data>\tau_parent.npz`).
   옛 2성분 spectral 파일은 그 `comps` 자리에 넣음. 원본 40 과 xz/zx 셀에서 표 숫자 완전히 같음 (11-03).
 - `pt spectral` 은 3×3 전 성분을 `H9` 로 저장 (본체는 계산은 다 하고 `--comps` 두 개만 저장 — 가로채서 저장). `--comps` 는 화면 요약용.
-- `pt kappa --linear` 본체 `phtopo\aphe.py` = `C:\Users\techw\Desktop\cjs\4_Archives\HfO2_shear_Weyl_PHE\aphe.py` 사본
+- `pt kappa --linear` 본체 `phtopo\aphe.py` = `C:\Users\techw\Desktop\cjs\4_Archives\06_HfO2\_studies\HfO2_shear_Weyl_PHE\aphe.py` 사본
   (이름은 "anomalous" 지만 실제는 자기장 유도 선형 열홀, B 홀수 부분). 새 구조는 `--verify` 먼저.
 - `pt spectral` 본체 `phtopo\spec_vec.py` = `...\nphe\scripts\46_spec_vec.py` 사본, `pt tau` 본체 `phtopo\tau_omega.py` = `...\39_tau_omega.py` 사본.
   `pt tau`: fc2 는 공통 입력 (`--d`), fc3 슈퍼셀은 `--fc3-dim` (기본 = `--d`) — 예 fc2 3×3×3 + fc3 2×2×2.
@@ -106,10 +106,10 @@ pt kappa    --P pprime.npz --tau 1 --tau-file tau_parent.npz   # P′ 로 κ_H
 ## 폴더
 | 위치 | 내용 |
 |---|---|
-| `C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\phtopo\` | 코드 (원본 `2_Areas\code\phonon_topology` 스크립트를 하위명령으로 묶은 것) |
-| `C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\example\` | 예제 입력 (pristine HfO₂ Pca2₁) + 기준 결과 `nodes_scan_11-18.txt` |
-| `C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\simphony\` | Simphony 예시: `3_findnodes\pn.in` (노드 정밀화), `4_chirality\pn.in` (천넘버), 실행 결과 포함 |
-| `C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\tests\check_example.py` | 예제로 검증 숫자 재현 확인 (`python tests\check_example.py`, 약 4분) |
+| `C:\Users\techw\Desktop\cjs\2_Areas\01_code\PhoTopo\phtopo\` | 코드 (원본 `2_Areas\code\phonon_topology` 스크립트를 하위명령으로 묶은 것) |
+| `C:\Users\techw\Desktop\cjs\2_Areas\01_code\PhoTopo\example\` | 예제 입력 (pristine HfO₂ Pca2₁) + 기준 결과 `nodes_scan_11-18.txt` |
+| `C:\Users\techw\Desktop\cjs\2_Areas\01_code\PhoTopo\simphony\` | Simphony 예시: `3_findnodes\pn.in` (노드 정밀화), `4_chirality\pn.in` (천넘버), 실행 결과 포함 |
+| `C:\Users\techw\Desktop\cjs\2_Areas\01_code\PhoTopo\tests\check_example.py` | 예제로 검증 숫자 재현 확인 (`python tests\check_example.py`, 약 4분) |
 
 설치 (Windows Python 3.13 에 됨): 이 폴더에서 `pip install -e .` → 명령 `pt`  (WSL 은 아직 안 함)
 
@@ -122,7 +122,7 @@ pt kappa    --P pprime.npz --tau 1 --tau-file tau_parent.npz   # P′ 로 κ_H
 | box ±0.02 (묶음 FHS) | χ = +1 | 같음 |
 | nodes 11-18 → chi r=0.002 | 11/12 (0.0401, 0.4247, 0) +1 · 12/13 (0.1420, 0.0178, 0) +1 · 17/18 (0.1465, 0.0708, 0) −1 (고립 아님) · 18/19 (0.3014, 0.0217, 0) −1, (0.1151, 0.3321, 0) +1 | 새로 계산. q1=0 면 위 교차는 이제 걸러짐 (원본은 q2=0 만 거름) |
 | berry 17 | q3=0 면 수직/면 안 Ω = 2e−12 | ~1e−12 |
-| scan 11-18 --verify (2026-11-03) | 8 밴드쌍 모두 1/4 상자 flux 와 일치 (18/19 는 24³ 에서 하나 놓쳐 48³ 로 자동 재시도). 궤도 대표 10개 — `C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\example\nodes_scan_11-18.txt`. 위 nodes 의 5개 모두 포함 + **면 밖 노드 5개 새로**: 11/12 (0.3866, 0.3788, ±0.1402) −1, 17/18 (0.1464, 0.0710, ±0.0049) +1, 18/19 (0.3968, 0.3428, ±0.3476) −1 · (0.3334, 0.1736, ±0.3303) +1 · (0.3189, 0.1276, ±0.3248) −1. 40분 | 새로 계산 |
+| scan 11-18 --verify (2026-11-03) | 8 밴드쌍 모두 1/4 상자 flux 와 일치 (18/19 는 24³ 에서 하나 놓쳐 48³ 로 자동 재시도). 궤도 대표 10개 — `C:\Users\techw\Desktop\cjs\2_Areas\01_code\PhoTopo\example\nodes_scan_11-18.txt`. 위 nodes 의 5개 모두 포함 + **면 밖 노드 5개 새로**: 11/12 (0.3866, 0.3788, ±0.1402) −1, 17/18 (0.1464, 0.0710, ±0.0049) +1, 18/19 (0.3968, 0.3428, ±0.3476) −1 · (0.3334, 0.1736, ±0.3303) +1 · (0.3189, 0.1276, ±0.3248) −1. 40분 | 새로 계산 |
 | line 11-18 | 교차는 전부 nodal line 이 지나가는 점 또는 선 전체 강제 축퇴 (k3=½), 선 위 Weyl 0 개 | 새로 계산 |
 | nlhall nq12 IBZ η0.08 | 원본 nphe_vec.py 와 P 차이 2e-12 | 같음 |
 | kappa (NPHE, τ 5 ps, ∇T∥x) | 80 K κ_H 4.987e-07, 300 K 2.239e-06 W/mK (nq12 라 값 자체는 미수렴) | 같음 (40_kappa_nphe.py) |

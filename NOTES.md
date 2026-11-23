@@ -9,13 +9,13 @@
 
 - **PhoTopo** = phonopy 결과(POSCAR, FORCE_SETS 또는 fc2.hdf5, BORN)로 포논 위상(Weyl 노드·χ·Berry·각운동량)과 포논 홀(NPHE P, P′, κ_H), 격자 열전도도를 계산하는 CLI.
 - 명령은 **`pt`**, 파이썬 import 이름은 **`phtopo`** (바꾸지 않음 — 밖의 스크립트 10여 개가 `import phtopo` / `python -m phtopo` 를 씀).
-- 처음엔 `C:\Users\techw\Desktop\cjs\0_Inbox\2026_11_weyl` 에서 즉흥으로 시작 → 2026-11-23 재사용 코드 원본 자리인 `C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo` 로 승격.
+- 처음엔 `C:\Users\techw\Desktop\cjs\0_Inbox\2026_11_weyl` 에서 즉흥으로 시작 → 2026-11-23 재사용 코드 원본 자리인 `C:\Users\techw\Desktop\cjs\2_Areas\01_code\PhoTopo` 로 승격.
   (3_Resources 는 개념·사용법 정리본 자리라 코드 원본에는 맞지 않음.)
 
 ## 2. 폴더·git·설치
 
 ```
-C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\     ← 이 폴더 자체가 git 저장소
+C:\Users\techw\Desktop\cjs\2_Areas\01_code\PhoTopo\     ← 이 폴더 자체가 git 저장소
 ├─ pyproject.toml        배포 이름 PhoTopo, 명령 pt = phtopo.cli:main, 선택 의존성 [tau] = phono3py
 ├─ README.md             영문 사용법 (AI 에이전트용 레시피 포함)
 ├─ PHTOPO.md             한글 사용법·검증표
@@ -28,7 +28,7 @@ C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\     ← 이 폴더 자체가 gi
 
 - **GitHub**: `https://github.com/wotjd13467-pixel/PhoTopo` (2026-11-23 `phtopo` 에서 이름 변경).
   예제 데이터(HfO₂ FORCE_SETS·BORN)는 올리지 않기로 함. **private** (2026-11-23 전환) — 다른 PC 에서 설치하려면 GitHub 로그인 필요.
-- **커밋·push 는 WSL 에서** (`/mnt/c/Users/techw/Desktop/cjs/2_Areas/code/PhoTopo`). Windows 에는 GitHub SSH 키가 없음.
+- **커밋·push 는 WSL 에서** (`/mnt/c/Users/techw/Desktop/cjs/2_Areas/01_code/PhoTopo`). Windows 에는 GitHub SSH 키가 없음.
   CRLF 경고는 정상 (`.gitattributes` 가 LF 로 맞춤), `core.fileMode false`.
 - WSL `gh` 토큰은 범위 제한 토큰(fine-grained PAT)이라 **저장소 설정 변경(이름·공개 여부)은 403** → 웹에서 직접.
 - **이 PC (WSL)**: venv `~/.venvs/pt` 에 editable 설치 (phonopy 4.8.1, phono3py 4.8.2). `pt` = `~/.local/bin/pt`.
@@ -73,13 +73,13 @@ C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\     ← 이 폴더 자체가 gi
 | 11-23 | 폴더 승격 `0_Inbox\2026_11_weyl` → `2_Areas\code\PhoTopo`, GitHub 이름 변경, **저장소를 pip 설치 가능 구조로** (pyproject 루트, 코드 `phtopo\`, 예제 제외) | 8700902 |
 
 같이 만든 것 (PhoTopo 밖):
-- **C2DB MCP 서버** `C:\Users\techw\Desktop\cjs\2_Areas\tools\research_tools\c2db_mcp.py` (Claude 에 user 범위 등록, 이름 c2db).
+- **C2DB MCP 서버** `C:\Users\techw\Desktop\cjs\2_Areas\04_tools\research_tools\c2db_mcp.py` (Claude 에 user 범위 등록, 이름 c2db).
   도구 `c2db_search`(웹 필터 문법), `c2db_material`(물성 표, `contains` 로 줄 거르기), `c2db_poscar`(POSCAR 저장).
   C2DB 는 공식 API 가 없고 db 파일은 요청제라 웹 화면을 파싱 — 사이트 구조가 바뀌면 표 파싱만 고치면 됨. 데이터 CC BY-NC.
 
 ## 5. 확인한 숫자 (검증 근거)
 
-- **pt kl = phono3py CLI 일치**: `C:\Users\techw\Desktop\cjs\0_Inbox\hydrostatic_HfO2\dV_0\fc3`, mesh 5, 300 K, 동위원소 끔 →
+- **pt kl = phono3py CLI 일치**: `C:\Users\techw\Desktop\cjs\4_Archives\06_HfO2\_studies\HfO2_hydrostatic_NPHE\dV_0\fc3`, mesh 5, 300 K, 동위원소 끔 →
   κ_xx, yy, zz = **7.652 / 10.307 / 9.034 W/mK** (CLI 와 같음, phonopy 4.8 venv 에서도 같음). fc2·NAC·primitive 는 원인이 아니었고 cutoff_frequency 가 원인.
 - **mesh 수렴** (`C:\Users\techw\Desktop\cjs\1_Projects\NPHE_HfO2\nphe\lifetime_convergence\tau\`): 300 K κ_xx mesh 11 = 12.30, mesh 19 = 13.36 W/mK, 아직 한 단계에 ~1% 씩 오름. **mesh 5 는 ~20% 작게 나옴.**
 - **η 외삽 예** (`C:\Users\techw\Desktop\cjs\1_Projects\NPHE_HfO2\nphe\results\nphe_parent_nq60.npz`, 300 K P_xz): η 0.08 → 0.115, 0.04 → 0.155, 외삽 → 0.195 meV·kB². (η = 0 직접값 0.41 은 NAC 발산이라 안 씀)

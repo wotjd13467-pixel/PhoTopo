@@ -29,8 +29,11 @@ def add_args(p):
     p.add_argument("-o", "--out", default="tau_parent.npz", help="기본 tau_parent.npz (kappa --data 폴더에 두면 됨)")
 
 
-def rta(a, mesh, TS):
-    """-> (freq, gamma[T], weights, kappa[T,6]) — tau_omega.run 과 같은 phono3py 호출, 슈퍼셀만 자유."""
+def rta(a, mesh, TS, boundary=None):
+    """-> (freq, gamma[T], weights, kappa[T,6]) — tau_omega.run 과 같은 phono3py 호출, 슈퍼셀만 자유.
+
+    boundary 는 κ 용 (phono3py boundary_mfp). pprime 은 경계산란을 밀집격자 v 로 모드마다 직접 넣으므로
+    여기서는 None 으로 불러야 한다 — 둘 다 켜면 이중계산."""
     import phono3py
     from phono3py.file_IO import read_fc3_from_hdf5
 
@@ -45,7 +48,7 @@ def rta(a, mesh, TS):
     ph.fc3 = read_fc3_from_hdf5(a.fc3)
     ph.mesh_numbers = [mesh] * 3
     ph.init_phph_interaction()
-    ph.run_thermal_conductivity(temperatures=TS, write_kappa=False, is_isotope=a.isotope, boundary_mfp=a.boundary)
+    ph.run_thermal_conductivity(temperatures=TS, write_kappa=False, is_isotope=a.isotope, boundary_mfp=boundary)
     tc = ph.thermal_conductivity
     g = np.array(tc.gamma)[0]  # [T, gp, band] 3-포논
     giso = np.array(tc.gamma_isotope)[0] if a.isotope else np.zeros(g.shape[1:])  # [gp, band] 온도 무관
@@ -56,7 +59,7 @@ def rta(a, mesh, TS):
 def run(a):
     TS = np.load(a.spec)["TS"] if a.spec else a.T
     t0 = time.time()
-    freq, gamma, weights, kappa, qpts, giso = rta(a, a.mesh, TS)
+    freq, gamma, weights, kappa, qpts, giso = rta(a, a.mesh, TS, a.boundary)
     ctr, tau, nmode = to.bin_tau(freq, gamma, weights)
     np.savez(a.out, freq=freq, gamma=gamma, weights=weights, TS=TS, kappa=kappa, qpoints=qpts, gamma_iso=giso, boundary=a.boundary or 0.0,  # qpoints: pprime 이 Γ_n(q) 를 펼칠 때
              ctr=ctr, tau_bin=tau, nmode_bin=nmode, mesh=a.mesh)

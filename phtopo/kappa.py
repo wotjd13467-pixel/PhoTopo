@@ -10,7 +10,7 @@
 --linear (자기장 선형 열홀, Qin–Zhou–Shi / Sun–Gao–Wang 6N + Born 전하 Lorentz 결합, B 홀수 부분):
     pt kappa --linear --B 10 --axis z --nq 16 -T 5,10,20,50,100,200,300
     --verify 로 내부 검산 8항목 먼저 (새 구조).
-    본체 phtopo/aphe.py = C:\\Users\\techw\\Desktop\\cjs\\4_Archives\\HfO2_shear_Weyl_PHE\\aphe.py 사본 (수정 없음)
+    본체 phtopo/aphe.py = C:\\Users\\techw\\Desktop\\cjs\\4_Archives\\HfO2\\_studies\\HfO2_shear_Weyl_PHE\\aphe.py 사본 (수정 없음)
 """
 import os
 import sys
