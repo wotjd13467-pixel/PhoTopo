@@ -27,7 +27,7 @@ C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\     ← 이 폴더 자체가 gi
 ```
 
 - **GitHub**: `https://github.com/wotjd13467-pixel/PhoTopo` (2026-11-23 `phtopo` 에서 이름 변경).
-  예제 데이터(HfO₂ FORCE_SETS·BORN)는 올리지 않기로 함. **private 전환은 아직** — 웹 Settings → Danger Zone → Make private.
+  예제 데이터(HfO₂ FORCE_SETS·BORN)는 올리지 않기로 함. **private** (2026-11-23 전환) — 다른 PC 에서 설치하려면 GitHub 로그인 필요.
 - **커밋·push 는 WSL 에서** (`/mnt/c/Users/techw/Desktop/cjs/2_Areas/code/PhoTopo`). Windows 에는 GitHub SSH 키가 없음.
   CRLF 경고는 정상 (`.gitattributes` 가 LF 로 맞춤), `core.fileMode false`.
 - WSL `gh` 토큰은 범위 제한 토큰(fine-grained PAT)이라 **저장소 설정 변경(이름·공개 여부)은 403** → 웹에서 직접.
@@ -113,7 +113,7 @@ C:\Users\techw\Desktop\cjs\2_Areas\code\PhoTopo\     ← 이 폴더 자체가 gi
 ## 8. 열린 것
 
 1. **κ_H 부호 결정**: `pt kappa` 는 Luo 2023 식 8 의 j = +(τ/Vħ²)… 부호, 슬라이드 유도는 −. 크기는 같고 j·ΔT⊥ 방향만 반대. 정하면 `kappa.py` 에 반영.
-2. **GitHub private 전환** (웹에서).
+2. ✅ GitHub private 전환 (2026-11-23).
 3. pyproject 에 검증된 버전 고정 (`phonopy==4.8.*`, `phono3py==4.8.*`) — 한 줄.
 4. 회귀 테스트가 example\ 데이터를 요구 → 다른 PC 에서는 안 돌아감 (데이터를 안 올리기로 했으므로 그대로 둠).
 5. 빈 옛 폴더 `C:\Users\techw\Desktop\cjs\0_Inbox\2026_11_weyl` 삭제 (세션이 그 경로에서 열려 있는 동안은 잠김).
