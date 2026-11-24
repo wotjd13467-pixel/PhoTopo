@@ -3,7 +3,12 @@
 """
 nphe_vec.py — 비선형 포논 홀 응답텐서 P_ab(T) [meV*kB^2], 단독 실행 벡터화판.
 
-  P_ab = 1/(V T^2) sum_{n,q} E^3 (d rho0/d q_a) Omega_{n,b}      (Luo 2023, docs/THEORY_Pab.md)
+  P_ab = 1/(N V_cell T^2) sum_{n,q} E^3 (d rho0/d q_a) Omega_{n,b}   (Luo 2023, docs/THEORY_Pab.md)
+
+  N = 격자점 수 = nq^3. 논문의 1/V 는 결정 전체 부피이고 q 합의 항 수가 곧 단위격자 수이므로
+  V = N*V_cell 이다. 즉 1/N sum_q 는 BZ 평균(= int d^3q / Omega_BZ)의 이산화 — N 을 빼면
+  격자를 촘촘히 할수록 값이 커져 수렴하지 않는다. 코드에서는 norm = 1/(Vcell*T^2*N) 줄.
+  IBZ 판에서도 N 은 전체 격자점 수 nq^3 이다 (대표점에 궤도 크기를 곱해 전체 합을 먼저 복원).
 
 입력 폴더: POSCAR + FORCE_SETS(또는 FORCE_CONSTANTS) [+ BORN 있으면 NAC on]
            또는 phonopy_params.yaml (이 경우 슈퍼셀은 파일 값 사용)

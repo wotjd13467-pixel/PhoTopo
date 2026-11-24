@@ -1,6 +1,7 @@
 """비선형 포논 홀 응답 P_ab(T) [meV·k_B²] — NPHE (Luo, PRB 107, L241107 (2023)).
 
-    P_ab = 1/(V T²) Σ_{n,q} E³ (∂ρ₀/∂q_a) Ω_{n,b}
+    P_ab = 1/(N V_cell T²) Σ_{n,q} E³ (∂ρ₀/∂q_a) Ω_{n,b}        (N = nq³ = 격자점 수)
+논문의 1/V 는 결정 전체 부피 = N·V_cell 이므로, 1/N Σ_q 는 BZ 평균의 이산화다. 자세히는 nphe_vec.py 머리말.
 계산 본체는 phtopo/nphe_vec.py = C:\\Users\\techw\\Desktop\\cjs\\1_Projects\\NPHE_HfO2\\nphe\\scripts\\nphe_vec.py 사본 (2026-11-03, 수정 없음).
 검증 (원본): PbTiO₃ nq100 → P_xy peak 0.476 (η 0.08), Luo 0.47–0.5.  HfO₂ 수렴은 nq200–300 (η 0.08).
 η = Kubo 분모 정규화 (THz). η=0 은 NAC 때문에 폭주 — 숫자로 쓰지 말 것. shift 평균 → mean ± SE.

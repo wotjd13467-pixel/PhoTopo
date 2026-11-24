@@ -1,4 +1,6 @@
-"""P′ — 수명을 응답 안에 넣은 NPHE 텐서.   P′_ab(T) = 1/(V T²) Σ_{n,k} τ_nk(T) E³ (∂ρ₀/∂k_a) Ω_{n,b}   [meV·kB²·ps]
+"""P′ — 수명을 응답 안에 넣은 NPHE 텐서.   P′_ab(T) = 1/(N V_cell T²) Σ_{n,k} τ_nk(T) E³ (∂ρ₀/∂k_a) Ω_{n,b}   [meV·kB²·ps]
+
+N = nq³ = 격자점 수. 논문의 1/V 는 결정 전체 부피 = N·V_cell 이라 1/N Σ_k 가 BZ 평균이 된다 (nphe_vec.py 머리말).
 
 상수 τ 이면 P′ = τ P. 모드마다 τ 가 다르면 j = (1/(Vħ²)) ∇T × (P′ᵀ ∇T) 가 맞는 식 (τ 를 밖으로 못 뺌).
 τ 입력은 두 길: `--fc3 fc3.hdf5` (여기서 phono3py RTA 를 돌리고 --tau-file 에 저장) 또는 `--tau-file` (pt tau 가 만든 것).

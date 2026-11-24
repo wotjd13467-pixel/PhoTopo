@@ -106,20 +106,25 @@ def run(a):
         ax.set(xlabel="T (K)", ylabel=r"$P_{ab}$ (meV·$k_B^2$)",
                title=f"{os.path.basename(f)}  nq={int(d['nq'])}, shift {len(P)}" + (" (band = ±std)" if len(P) > 1 else ""))
     else:
-        P0, Pm, Pb = (d[k][0] * 1e3 for k in ("P_notau", "P", "P_bin"))  # [η, T, 3, 3]
-        spec, E = d["spec"] * 1e3, d["EDGES"]  # [P/P′/P′bin, η, T, bin, 3, 3]
+        P0, Pm = (d[k][0] * 1e3 for k in ("P_notau", "P"))  # [η, T, 3, 3]
+        # P_bin (bin 평균 τ(ω) 근사) 은 선택: 1_Projects\01_NPHE_HfO2\P_prime\P_prime.py 처럼
+        # 모드별 τ 만 내는 파일에는 없다. 없으면 그 선·열을 그냥 빼고 그린다.
+        Pb = d["P_bin"][0] * 1e3 if "P_bin" in d else None
+        spec, E = d["spec"] * 1e3, d["EDGES"]  # [P/P′(/P′bin), η, T, bin, 3, 3]
         comps = a.comp or allowed(Pm)
         it = int(np.argmin(np.abs(TS - a.temp)))
         cx = E[:-1] + np.diff(E) / 2
         print(f"T={TS[it]:.0f}K: " + "  ".join(f"P_{nm(i, j)}={P0[0, it, i, j]:+.4f} P′={Pm[0, it, i, j]:+.4f}" for i, j in comps))
         if a.csv:
+            kinds = [("P", P0), ("Pp", Pm)] + ([("Ppbin", Pb)] if Pb is not None else [])
+            skinds = [(0, "P"), (1, "Pp")] + ([(2, "Ppbin")] if spec.shape[0] > 2 else [])
             cols = [(f"{q}_{nm(i, j)}{et(e)}", X[ie, :, i, j]) for i, j in comps
-                    for ie, e in enumerate(etas) for q, X in (("P", P0), ("Pp", Pm), ("Ppbin", Pb))]
-            cols += [(f"{q}_{nm(i, j)}_eta0fit", y0) for i, j in comps for q, X in (("P", P0), ("Pp", Pm), ("Ppbin", Pb))
+                    for ie, e in enumerate(etas) for q, X in kinds]
+            cols += [(f"{q}_{nm(i, j)}_eta0fit", y0) for i, j in comps for q, X in kinds
                      for y0 in [eta0(etas, X[:, :, i, j], f"{q}_{nm(i, j)}")] if y0 is not None]
             save_csv(base + ".csv", TS, "T_K", cols)
             save_csv(f"{base}_spec{TS[it]:.0f}K.csv", cx, "nu_THz", [(f"{q}_{nm(i, j)}{et(e)}", spec[s, ie, it, :, i, j]) for i, j in comps
-                                                                     for ie, e in enumerate(etas) for s, q in ((0, "P"), (1, "Pp"), (2, "Ppbin"))])
+                                                                     for ie, e in enumerate(etas) for s, q in skinds])
             return
         fig, (ax, bx) = _plt().subplots(1, 2, figsize=(11, 4.2))
         sp = spec[1, 0, it]  # 첫 η
@@ -128,7 +133,8 @@ def run(a):
             c = f"C{k}"
             for ie, e in enumerate(etas):
                 ax.plot(TS, Pm[ie, :, i, j], LS[ie % 4], color=c, label=f"P′_{nm(i, j)} (mode τ)" + (f" η={e:g}" if len(etas) > 1 else ""))
-            ax.plot(TS, Pb[0, :, i, j], LS[1], color=c, alpha=0.6, label=f"P′bin_{nm(i, j)} (bin τ)")
+            if Pb is not None:
+                ax.plot(TS, Pb[0, :, i, j], LS[1], color=c, alpha=0.6, label=f"P′bin_{nm(i, j)} (bin τ)")
             bx.step(cx, sp[:, i, j], where="mid", color=c, label=f"P′_{nm(i, j)}")
             bx.plot(cx, np.cumsum(sp[:, i, j]), ":", color=c, label=f"cumul. P′_{nm(i, j)}")
         ax.set(xlabel="T (K)", ylabel=r"$P'_{ab}$ (meV·$k_B^2$·ps)", title=f"{os.path.basename(f)}  nq={int(d['nq'])}")
