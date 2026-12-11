@@ -10,6 +10,7 @@ POSCAR, FORCE_SETS, BORN 이 있는 폴더에서:
   pt box      --node 1                   묶음 FHS 상자 χ (노드가 몰려 있을 때)
   pt berry    --band 17                  Berry curvature 지도
   pt pam                                 포논 각운동량 S_n(q) 지도 (원편광)
+  pt mirror   --op y                     정확한 ±P 짝 (거울상·반전상) + Ω 부호 검사 → mirror_y/
   pt simphony --band 17                  Simphony pn.in + hr
   pt nlhall   --nq 100 --ibz             비선형 포논 홀 P_ab(T) (NPHE)
   pt spectral --nq 60 --ibz              NPHE P(ν) 주파수 분해 (kappa --tau omega 입력)
@@ -24,7 +25,7 @@ import sys
 
 import numpy as np
 
-from . import band, berry, box, chi, fc2, fc34, hr, kappa, kl, line, nlhall, nodes, pam, plot, pprime, relax, scan, simphony, spectral, tau
+from . import band, berry, box, chi, fc2, fc34, hr, kappa, kl, line, mirror, nlhall, nodes, pam, plot, pprime, relax, scan, simphony, spectral, tau
 from .core import parse_bands
 
 
@@ -57,6 +58,7 @@ MENU = [
         (box, "pt box --node 1", "몰린 노드들을 상자로 감싸 χ 합"),
         (berry, "pt berry --band 17", "Berry 곡률 지도 (그림)"),
         (pam, "pt pam  /  pt pam --q 0.3 0 0.42", "포논 각운동량 S_n(q) = 원편광 (지도 또는 한 점 표)"),
+        (mirror, "pt mirror --op y", "정확한 ±P 짝 (거울상·반전상) 만들기 + Ω 부호 검사"),
         (simphony, "pt simphony --band 17", "Simphony 입력 일괄 생성 (교차검증)"),
     ]),
     ("포논 홀 (NPHE·열홀)", [

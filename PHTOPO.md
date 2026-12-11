@@ -21,6 +21,8 @@ pt kappa    --linear --B 10 --axis z --nq 16 -T 5:300:5   # 자기장 선형 열
 pt pam      --shift --n 81                                # 포논 각운동량 S_n(q) (원편광) — 금지 판정은 --shift
 pt pam      --q 0.3 0 0.42                               # 그 q 점의 밴드별 S 표
 pt pam      --verify                                     # |S|<=1, S(-q)=-S(q), sum_n S_n=0
+pt mirror   --op y                                       # 정확한 ±P 짝 (힘상수·Z*·ε 를 거울 변환) → mirror_y/ + Ω 부호 검사
+pt nlhall   --dir mirror_y --nq 100 --ibz                # 그 짝으로 다른 명령 그대로
 # τ(ω,T) 로 κ_H:  spectral → tau → kappa --tau omega  (같은 폴더에서)
 pt spectral --nq 60 --ibz                         # P(ν) 주파수 분해 → spectral_P_nq60.npz
 pt tau      --fc3 fc3.hdf5 --mesh 11 --spec spectral_P_nq60.npz   # phono3py τ(ω,T), κ → tau_parent.npz
