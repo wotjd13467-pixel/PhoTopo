@@ -61,6 +61,7 @@ def add_args(p):
     p.add_argument("--nq", type=int, default=60, help="밀집 격자 nq³ (짝수, IBZ). 기본 60")
     p.add_argument("--eta", type=float, nargs="+", default=[0.08], help="Kubo η (THz). 기본 0.08")
     p.add_argument("--boundary", type=float, default=None, help="경계 산란 L [μm]: 1/τ += |v_nk|/L (모드마다, 밀집 격자 v). 기본 없음")
+    p.add_argument("--boundary-axis", type=int, default=None, help="경계 산란을 한 방향만: 1/τ += |v_axis|/L (계산 셀 데카르트 0/1/2, 박막 법선). 기본 = |v| 전체")
     p.add_argument("--seed", type=int, default=0, help="대칭 보존 반칸 shift 번호")
     p.add_argument("--block", type=int, default=2000)
     p.add_argument("-o", "--out", default="pprime.npz")
@@ -163,7 +164,8 @@ def run(a):
         if near.any():
             g[:, near, :3] = interp(Gac, fold(K[near])) * np.maximum(w[near, :3], 1e-3)[None] ** 2
         if a.boundary:  # Γ_b = |v|/(4πL) [THz] (phono3py 와 같은 식), v m/s, L μm
-            g = g + (np.linalg.norm(v, axis=-1) / (a.boundary * 1e-6) * 1e-12 / (4 * np.pi))[None]
+            vb = np.linalg.norm(v, axis=-1) if a.boundary_axis is None else np.abs(v[..., a.boundary_axis])  # 한 축: 점군 mm2 가 |v_polar| 를 보존해 IBZ 가중 그대로
+            g = g + (vb / (a.boundary * 1e-6) * 1e-12 / (4 * np.pi))[None]
         tau = 1.0 / (4 * np.pi * np.maximum(g, 1e-8))  # ps
         taub = np.array([np.interp(w, tp["ctr"][ok[it]], tp["tau_bin"][it][ok[it]]) for it in range(len(TS))])
         pref = V.thermal_pref(w, TS) * mult[None, :, None]
