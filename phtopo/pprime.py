@@ -64,6 +64,7 @@ def add_args(p):
     p.add_argument("--boundary-axis", type=int, default=None, help="경계 산란을 한 방향만: 1/τ += |v_axis|/L (계산 셀 데카르트 0/1/2, 박막 법선). 기본 = |v| 전체")
     p.add_argument("--seed", type=int, default=0, help="대칭 보존 반칸 shift 번호")
     p.add_argument("--block", type=int, default=2000)
+    p.add_argument("--part", type=int, nargs=2, default=None, metavar=("K", "N"), help="q 블록을 N 조각 중 K 번째만 (0..N-1). 조각 npz 의 P·P_notau·P_bin·spec 을 그대로 더하면 전체와 같다 (선형)")
     p.add_argument("-o", "--out", default="pprime.npz")
 
 
@@ -147,6 +148,8 @@ def run(a):
     t0, nk = time.time(), 0
     eb = a.block * len(S)
     for i in range(0, N, eb):  # 기약 대표만 (nphe_vec.P_oneshift_ibz 와 같은 판정)
+        if a.part and (i // eb) % a.part[1] != a.part[0]:
+            continue
         J = np.stack(np.unravel_index(np.arange(i, min(i + eb, N)), (nq,) * 3), -1)
         K2 = wrap(2 * J + off)
         img = wrap(K2[:, None, :] * S[None])
