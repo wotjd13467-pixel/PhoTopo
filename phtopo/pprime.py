@@ -61,6 +61,8 @@ def add_args(p):
     p.add_argument("--nq", type=int, default=60, help="밀집 격자 nq³ (짝수, IBZ). 기본 60")
     p.add_argument("--eta", type=float, nargs="+", default=[0.08], help="Kubo η (THz). 기본 0.08")
     p.add_argument("--boundary", type=float, nargs="+", default=None, help="경계 산란 L [μm]: 1/τ += |v_nk|/L (모드마다, 밀집 격자 v). 여러 개면 모드 계산 한 번으로 L 마다 파일 <out>_L<L>.npz (0 = 경계 없음). 기본 없음")
+    p.add_argument("--boundary-film", type=float, nargs="+", default=None, help="막 법선 경계 L [μm] 여러 개: 1/τ += |v_film|/L, 축 = --film-axis. --boundary 와 같은 모드 계산에서 함께, 파일 <out>_Lz<L>.npz")
+    p.add_argument("--film-axis", type=int, default=1, help="--boundary-film 의 축 (계산 셀 데카르트). 기본 1 = 계산 셀 y = 표준 z (극성축, 막 법선)")
     p.add_argument("--boundary-axis", type=int, default=None, help="경계 산란을 한 방향만: 1/τ += |v_axis|/L (계산 셀 데카르트 0/1/2, 박막 법선). 기본 = |v| 전체")
     p.add_argument("--seed", type=int, default=0, help="대칭 보존 반칸 shift 번호")
     p.add_argument("--block", type=int, default=2000)
@@ -147,7 +149,8 @@ def run(a):
     wrap = lambda x: (x + nq - 1) % M - nq + 1
     acc = np.zeros((3, len(a.eta), len(TS), 9))  # P, P′ 모드, P′ bin
     edges = np.arange(0.0, 30.01, 0.25)  # THz — 주파수 분해 (어느 모드가 P′ 를 만드나)
-    Ls = [b or None for b in a.boundary] if a.boundary else [None]
+    Ls = [(b or None, a.boundary_axis, "L") for b in a.boundary] if a.boundary else [(None, None, "L")]
+    Ls += [(b, a.film_axis, "Lz") for b in (a.boundary_film or [])]
     specs = [np.zeros((3, len(a.eta), len(TS), len(edges) - 1, 9)) for _ in Ls]
     t0, nk = time.time(), 0
     eb = a.block * len(S)
@@ -182,9 +185,9 @@ def run(a):
         near = np.abs(fold(K)).max(1) * m < 1  # Γ 점에 닿는 칸
         if near.any():
             g[:, near, :3] = interp(Gac, fold(K[near])) * np.maximum(w[near, :3], 1e-3)[None] ** 2
-        vb = np.linalg.norm(v, axis=-1) if a.boundary_axis is None else np.abs(v[..., a.boundary_axis])  # 한 축: 점군 mm2 가 |v_polar| 를 보존해 IBZ 가중 그대로
+        vb = lambda ax: np.linalg.norm(v, axis=-1) if ax is None else np.abs(v[..., ax])  # 한 축: 점군 mm2 가 |v_polar| 를 보존해 IBZ 가중 그대로
         # Γ_b = |v|/(4πL) [THz] (phono3py 와 같은 식), v m/s, L μm
-        taus = [1.0 / (4 * np.pi * np.maximum(g + (vb / (Lb * 1e-6) * 1e-12 / (4 * np.pi))[None] if Lb else g, 1e-8)) for Lb in Ls]  # ps
+        taus = [1.0 / (4 * np.pi * np.maximum(g + (vb(ax) / (Lb * 1e-6) * 1e-12 / (4 * np.pi))[None] if Lb else g, 1e-8)) for Lb, ax, _ in Ls]  # ps
         taub = np.array([np.interp(w, tp["ctr"][ok[it]], tp["tau_bin"][it][ok[it]]) for it in range(len(TS))])
         pref = V.thermal_pref(w, TS) * mult[None, :, None]
         for ie, Om in enumerate(Oms):
@@ -193,15 +196,19 @@ def run(a):
             ib = np.clip(np.digitize(w, edges) - 1, 0, nf - 1).ravel()
             flat = (np.arange(len(TS))[:, None] * nf + ib[None]).ravel()  # (T, bin) 한 줄 번호 — spec_vec 과 같은 bincount
             vO = vO.reshape(-1, 9)
-            for spec, tau in zip(specs, taus):
+            for il, (spec, tau) in enumerate(zip(specs, taus)):
                 for j, t in enumerate((1.0, tau, taub)):
+                    if il and j != 1:  # P·P′bin 은 L 과 무관 — 첫 판에만 더하고 저장 때 복사
+                        continue
                     pt = (pref * t).reshape(len(TS), -1)
                     for c in range(9):
                         spec[j, ie, :, :, c] += np.bincount(flat, (pt * vO[None, :, c]).ravel(), minlength=len(TS) * nf).reshape(len(TS), nf)
         print(f"  {min(i + eb, N) / N:6.1%}  {time.time() - t0:.0f}s", flush=True)
-    for spec, Lb in zip(specs, Ls):
-        out = a.out if len(Ls) == 1 else a.out[:-4] + f"_L{Lb if Lb else 0:g}.npz"
-        print(f"=== L = {Lb} μm" if Lb else "=== 경계 없음")
+    for il, (spec, (Lb, ax, tag)) in enumerate(zip(specs, Ls)):
+        if il:
+            spec[0], spec[2] = specs[0][0], specs[0][2]
+        out = a.out if len(Ls) == 1 else a.out[:-4] + f"_{tag}{Lb if Lb else 0:g}.npz"
+        print(f"=== {tag} = {Lb} μm (축 {ax})" if Lb else "=== 경계 없음")
         acc = spec.sum(3)
         norm = 1.0 / (L.Vcell * 1e-30 * TS**2 * N) / (V.E_CHG * V.KB**2)  # → eV·kB² (·ps)
         acc = V.sym_project(L.Rc, acc.reshape(*acc.shape[:3], 3, 3)) * norm[None, None, :, None, None]
