@@ -65,6 +65,7 @@ def add_args(p):
     p.add_argument("--seed", type=int, default=0, help="대칭 보존 반칸 shift 번호")
     p.add_argument("--block", type=int, default=2000)
     p.add_argument("--part", type=int, nargs=2, default=None, metavar=("K", "N"), help="q 블록을 N 조각 중 K 번째만 (0..N-1). 조각 npz 의 P·P_notau·P_bin·spec 을 그대로 더하면 전체와 같다 (선형)")
+    p.add_argument("--kmax", type=float, default=None, help="Γ 근처만: max|q_frac| < kmax 인 q 만 더한다 (분수 좌표, 예 0.05). 나머지 = 전체 − 이것")
     p.add_argument("-o", "--out", default="pprime.npz")
 
 
@@ -160,6 +161,11 @@ def run(a):
             continue
         mult = 1 + (np.diff(np.sort(code[keep], 1), axis=1) != 0).sum(1)
         K = K2[keep] / M
+        if a.kmax:
+            sel = np.abs(fold(K)).max(1) < a.kmax
+            K, mult = K[sel], mult[sel]
+            if not len(K):
+                continue
         nk += len(K)
         w, v, Oms = V.modes(L, K, a.eta)
         g = interp(G, fold(K))  # [T, nk, nb]
