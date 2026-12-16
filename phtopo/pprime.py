@@ -60,7 +60,7 @@ def add_args(p):
     p.add_argument("--tau-file", default="tau_parent.npz", help="pt tau (또는 39) 의 npz — freq, gamma, mesh. 기본 tau_parent.npz. --fc3 와 같이 주면 계산한 τ 를 여기에 저장")
     p.add_argument("--nq", type=int, default=60, help="밀집 격자 nq³ (짝수, IBZ). 기본 60")
     p.add_argument("--eta", type=float, nargs="+", default=[0.08], help="Kubo η (THz). 기본 0.08")
-    p.add_argument("--boundary", type=float, default=None, help="경계 산란 L [μm]: 1/τ += |v_nk|/L (모드마다, 밀집 격자 v). 기본 없음")
+    p.add_argument("--boundary", type=float, nargs="+", default=None, help="경계 산란 L [μm]: 1/τ += |v_nk|/L (모드마다, 밀집 격자 v). 여러 개면 모드 계산 한 번으로 L 마다 파일 <out>_L<L>.npz (0 = 경계 없음). 기본 없음")
     p.add_argument("--boundary-axis", type=int, default=None, help="경계 산란을 한 방향만: 1/τ += |v_axis|/L (계산 셀 데카르트 0/1/2, 박막 법선). 기본 = |v| 전체")
     p.add_argument("--seed", type=int, default=0, help="대칭 보존 반칸 shift 번호")
     p.add_argument("--block", type=int, default=2000)
@@ -147,7 +147,8 @@ def run(a):
     wrap = lambda x: (x + nq - 1) % M - nq + 1
     acc = np.zeros((3, len(a.eta), len(TS), 9))  # P, P′ 모드, P′ bin
     edges = np.arange(0.0, 30.01, 0.25)  # THz — 주파수 분해 (어느 모드가 P′ 를 만드나)
-    spec = np.zeros((3, len(a.eta), len(TS), len(edges) - 1, 9))
+    Ls = [b or None for b in a.boundary] if a.boundary else [None]
+    specs = [np.zeros((3, len(a.eta), len(TS), len(edges) - 1, 9)) for _ in Ls]
     t0, nk = time.time(), 0
     eb = a.block * len(S)
     for i in range(0, N, eb):  # 기약 대표만 (nphe_vec.P_oneshift_ibz 와 같은 판정)
@@ -181,10 +182,9 @@ def run(a):
         near = np.abs(fold(K)).max(1) * m < 1  # Γ 점에 닿는 칸
         if near.any():
             g[:, near, :3] = interp(Gac, fold(K[near])) * np.maximum(w[near, :3], 1e-3)[None] ** 2
-        if a.boundary:  # Γ_b = |v|/(4πL) [THz] (phono3py 와 같은 식), v m/s, L μm
-            vb = np.linalg.norm(v, axis=-1) if a.boundary_axis is None else np.abs(v[..., a.boundary_axis])  # 한 축: 점군 mm2 가 |v_polar| 를 보존해 IBZ 가중 그대로
-            g = g + (vb / (a.boundary * 1e-6) * 1e-12 / (4 * np.pi))[None]
-        tau = 1.0 / (4 * np.pi * np.maximum(g, 1e-8))  # ps
+        vb = np.linalg.norm(v, axis=-1) if a.boundary_axis is None else np.abs(v[..., a.boundary_axis])  # 한 축: 점군 mm2 가 |v_polar| 를 보존해 IBZ 가중 그대로
+        # Γ_b = |v|/(4πL) [THz] (phono3py 와 같은 식), v m/s, L μm
+        taus = [1.0 / (4 * np.pi * np.maximum(g + (vb / (Lb * 1e-6) * 1e-12 / (4 * np.pi))[None] if Lb else g, 1e-8)) for Lb in Ls]  # ps
         taub = np.array([np.interp(w, tp["ctr"][ok[it]], tp["tau_bin"][it][ok[it]]) for it in range(len(TS))])
         pref = V.thermal_pref(w, TS) * mult[None, :, None]
         for ie, Om in enumerate(Oms):
@@ -193,25 +193,29 @@ def run(a):
             ib = np.clip(np.digitize(w, edges) - 1, 0, nf - 1).ravel()
             flat = (np.arange(len(TS))[:, None] * nf + ib[None]).ravel()  # (T, bin) 한 줄 번호 — spec_vec 과 같은 bincount
             vO = vO.reshape(-1, 9)
-            for j, t in enumerate((1.0, tau, taub)):
-                pt = (pref * t).reshape(len(TS), -1)
-                for c in range(9):
-                    spec[j, ie, :, :, c] += np.bincount(flat, (pt * vO[None, :, c]).ravel(), minlength=len(TS) * nf).reshape(len(TS), nf)
+            for spec, tau in zip(specs, taus):
+                for j, t in enumerate((1.0, tau, taub)):
+                    pt = (pref * t).reshape(len(TS), -1)
+                    for c in range(9):
+                        spec[j, ie, :, :, c] += np.bincount(flat, (pt * vO[None, :, c]).ravel(), minlength=len(TS) * nf).reshape(len(TS), nf)
         print(f"  {min(i + eb, N) / N:6.1%}  {time.time() - t0:.0f}s", flush=True)
-    acc = spec.sum(3)
-    norm = 1.0 / (L.Vcell * 1e-30 * TS**2 * N) / (V.E_CHG * V.KB**2)  # → eV·kB² (·ps)
-    acc = V.sym_project(L.Rc, acc.reshape(*acc.shape[:3], 3, 3)) * norm[None, None, :, None, None]
-    spec = V.sym_project(L.Rc, spec.reshape(*spec.shape[:4], 3, 3)) * norm[None, None, :, None, None, None]
-    P0, Pm, Pb = acc[:, None]  # [shift=1, η, T, 3, 3]
-    np.savez(a.out, P=Pm, P_notau=P0, P_bin=Pb, spec=spec, EDGES=edges, TS=TS, etas=np.array(a.eta), nq=nq, delta=delta, tau_mesh=int(tp["mesh"]))
-    print(f"[{L.sg}, nq {nq}³ IBZ {nk} 점, τ from {a.tau_file} mesh {int(tp['mesh'])}³ (진동수 일치 {df:.1e} THz), {time.time() - t0:.0f}s]")
-    allow = [(x, y) for x in range(3) for y in range(3) if np.abs(Pm[0, :, :, x, y]).max() > 1e-6 * np.abs(Pm).max()]
-    for ie, e in enumerate(a.eta):
-        print(f"η={e}  단위 P: meV·kB²,  P′: meV·kB²·ps,  τ_eff = P′/P [ps]")
-        for x, y in allow:
-            c = "xyz"[x] + "xyz"[y]
-            print(f"  {'T':>5} {'P_' + c:>9} {'P′_' + c:>10} {'P′bin_' + c:>10} {'τ_eff':>7} {'τbin_eff':>8}")
-            for it in sorted({int(np.argmin(np.abs(TS - T))) for T in (30, 80, 150, 300)}):  # 없는 T 는 가까운 것 — 중복 줄 안 찍게
-                p0, pm, pb = (1e3 * X[0, ie, it, x, y] for X in (P0, Pm, Pb))
-                print(f"  {TS[it]:>5.0f} {p0:>+9.4f} {pm:>+10.4f} {pb:>+10.4f} {pm / p0:>7.2f} {pb / p0:>8.2f}")
-    print("->", a.out, "  (κ_H: pt kappa --P", a.out, "--tau 1 --tau-file", a.tau_file, ")")
+    for spec, Lb in zip(specs, Ls):
+        out = a.out if len(Ls) == 1 else a.out[:-4] + f"_L{Lb if Lb else 0:g}.npz"
+        print(f"=== L = {Lb} μm" if Lb else "=== 경계 없음")
+        acc = spec.sum(3)
+        norm = 1.0 / (L.Vcell * 1e-30 * TS**2 * N) / (V.E_CHG * V.KB**2)  # → eV·kB² (·ps)
+        acc = V.sym_project(L.Rc, acc.reshape(*acc.shape[:3], 3, 3)) * norm[None, None, :, None, None]
+        spec = V.sym_project(L.Rc, spec.reshape(*spec.shape[:4], 3, 3)) * norm[None, None, :, None, None, None]
+        P0, Pm, Pb = acc[:, None]  # [shift=1, η, T, 3, 3]
+        np.savez(out, P=Pm, P_notau=P0, P_bin=Pb, spec=spec, EDGES=edges, TS=TS, etas=np.array(a.eta), nq=nq, delta=delta, tau_mesh=int(tp["mesh"]))
+        print(f"[{L.sg}, nq {nq}³ IBZ {nk} 점, τ from {a.tau_file} mesh {int(tp['mesh'])}³ (진동수 일치 {df:.1e} THz), {time.time() - t0:.0f}s]")
+        allow = [(x, y) for x in range(3) for y in range(3) if np.abs(Pm[0, :, :, x, y]).max() > 1e-6 * np.abs(Pm).max()]
+        for ie, e in enumerate(a.eta):
+            print(f"η={e}  단위 P: meV·kB²,  P′: meV·kB²·ps,  τ_eff = P′/P [ps]")
+            for x, y in allow:
+                c = "xyz"[x] + "xyz"[y]
+                print(f"  {'T':>5} {'P_' + c:>9} {'P′_' + c:>10} {'P′bin_' + c:>10} {'τ_eff':>7} {'τbin_eff':>8}")
+                for it in sorted({int(np.argmin(np.abs(TS - T))) for T in (30, 80, 150, 300)}):  # 없는 T 는 가까운 것 — 중복 줄 안 찍게
+                    p0, pm, pb = (1e3 * X[0, ie, it, x, y] for X in (P0, Pm, Pb))
+                    print(f"  {TS[it]:>5.0f} {p0:>+9.4f} {pm:>+10.4f} {pb:>+10.4f} {pm / p0:>7.2f} {pb / p0:>8.2f}")
+        print("->", out, "  (κ_H: pt kappa --P", out, "--tau 1 --tau-file", a.tau_file, ")")
