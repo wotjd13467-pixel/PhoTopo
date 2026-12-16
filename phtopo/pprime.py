@@ -66,6 +66,8 @@ def add_args(p):
     p.add_argument("--block", type=int, default=2000)
     p.add_argument("--part", type=int, nargs=2, default=None, metavar=("K", "N"), help="q 블록을 N 조각 중 K 번째만 (0..N-1). 조각 npz 의 P·P_notau·P_bin·spec 을 그대로 더하면 전체와 같다 (선형)")
     p.add_argument("--kmax", type=float, default=None, help="Γ 근처만: max|q_frac| < kmax 인 q 만 더한다 (분수 좌표, 예 0.05). 나머지 = 전체 − 이것")
+    p.add_argument("--nodes", default=None, help="노드 파일 (pt scan 출력, 앞 세 열 q_frac) — 주면 노드와 그 부호 반전 상 8개 근처 q 만 더한다")
+    p.add_argument("--krad", type=float, default=0.02, help="--nodes 반지름 (분수 좌표 max-norm). 기본 0.02")
     p.add_argument("-o", "--out", default="pprime.npz")
 
 
@@ -161,6 +163,13 @@ def run(a):
             continue
         mult = 1 + (np.diff(np.sort(code[keep], 1), axis=1) != 0).sum(1)
         K = K2[keep] / M
+        if a.nodes:  # ponytail: 8 부호 반전 상 = mm2 + 시간반전 (Pca2₁). 다른 점군이면 궤도를 따로 만들 것
+            nd = np.loadtxt(a.nodes, comments="#", usecols=(0, 1, 2), ndmin=2)
+            nd = (nd[:, None, :] * np.array([[i, j, k] for i in (1, -1) for j in (1, -1) for k in (1, -1)])[None]).reshape(-1, 3)
+            sel = np.abs(fold(K[:, None, :] - nd[None])).max(-1).min(1) < a.krad
+            K, mult = K[sel], mult[sel]
+            if not len(K):
+                continue
         if a.kmax:
             sel = np.abs(fold(K)).max(1) < a.kmax
             K, mult = K[sel], mult[sel]
